@@ -1,8 +1,9 @@
-
 import { NextRequest, NextResponse } from "next/server";
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { Resend } from "resend";
 import { createClient } from "@/lib/supabase/server";
+
+export const runtime = "nodejs";
 
 function jsonError(error: string, status: number) {
   return NextResponse.json(
@@ -11,12 +12,15 @@ function jsonError(error: string, status: number) {
   );
 }
 
+// Supabase administrator client
 function createAdminClient() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
   if (!url || !key) {
-    throw new Error("Missing Supabase server configuration.");
+    throw new Error(
+      "Missing Supabase server configuration."
+    );
   }
 
   return createSupabaseClient(url, key, {
@@ -27,6 +31,7 @@ function createAdminClient() {
   });
 }
 
+// Verify logged-in administrator
 async function authorizeAdmin() {
   const supabase = await createClient();
 
@@ -37,17 +42,21 @@ async function authorizeAdmin() {
 
   if (error || !user) {
     return {
-      response: jsonError("Please log in again.", 401),
+      response: jsonError(
+        "Your session has expired. Please log in again.",
+        401
+      ),
     };
   }
 
   const adminClient = createAdminClient();
 
-  const { data: admin, error: adminError } = await adminClient
-    .from("admin_users")
-    .select("role, is_active")
-    .eq("user_id", user.id)
-    .maybeSingle();
+  const { data: admin, error: adminError } =
+    await adminClient
+      .from("admin_users")
+      .select("role, is_active")
+      .eq("user_id", user.id)
+      .maybeSingle();
 
   if (
     adminError ||
@@ -55,17 +64,29 @@ async function authorizeAdmin() {
     admin.is_active !== true ||
     !["super_admin", "admin"].includes(admin.role)
   ) {
-    console.error("Admin authorization error:", adminError);
+    console.error(
+      "Administrator authorization failed:",
+      adminError
+    );
 
     return {
-      response: jsonError("Administrator access denied.", 403),
+      response: jsonError(
+        "Administrator access denied.",
+        403
+      ),
     };
   }
 
-  return { user, adminClient };
+  return {
+    user,
+    adminClient,
+  };
 }
 
-async function getRegisteredAdminEmails(adminClient: any) {
+// Retrieve registered administrator email addresses
+async function getRegisteredAdminEmails(
+  adminClient: any
+): Promise<string[]> {
   const { data, error } = await adminClient
     .from("admin_users")
     .select("user_id")
@@ -73,32 +94,52 @@ async function getRegisteredAdminEmails(adminClient: any) {
     .in("role", ["super_admin", "admin"]);
 
   if (error) {
-    console.error("Admin list error:", error);
-    throw new Error("Unable to retrieve administrator accounts.");
+    console.error("Administrator list error:", error);
+
+    throw new Error(
+      "Unable to retrieve administrator accounts."
+    );
   }
 
   const emails = await Promise.all(
     (data ?? []).map(async (admin: any) => {
       const { data: result, error } =
-        await adminClient.auth.admin.getUserById(admin.user_id);
+        await adminClient.auth.admin.getUserById(
+          admin.user_id
+        );
 
       if (error) {
-        console.error("Admin email lookup error:", error);
+        console.error(
+          "Administrator email lookup failed:",
+          error
+        );
+
         return null;
       }
 
-      return result.user?.email?.trim().toLowerCase() ?? null;
+      return result.user?.email
+        ?.trim()
+        .toLowerCase() ?? null;
     })
   );
 
-  return [...new Set(emails.filter(Boolean))] as string[];
+  return [
+    ...new Set(
+      emails.filter(
+        (email): email is string => Boolean(email)
+      )
+    ),
+  ];
 }
 
+// GET: Load available sender addresses
 export async function GET() {
   try {
     const auth = await authorizeAdmin();
 
-    if ("response" in auth) return auth.response;
+    if ("response" in auth) {
+      return auth.response;
+    }
 
     const senders = await getRegisteredAdminEmails(
       auth.adminClient
@@ -108,58 +149,103 @@ export async function GET() {
       success: true,
       senders,
     });
+
   } catch (error) {
-    console.error("Sender API error:", error);
+    console.error(
+      "Sender API failure:",
+      error
+    );
 
     return jsonError(
       error instanceof Error
         ? error.message
-        : "Unable to load senders.",
+        : "Unable to load administrator emails.",
       500
     );
   }
 }
 
-export async function POST(request: NextRequest) {
+// POST: Send email reply
+export async function POST(
+  request: NextRequest
+) {
   try {
+    // 1. Verify administrator
     const auth = await authorizeAdmin();
 
-    if ("response" in auth) return auth.response;
+    if ("response" in auth) {
+      return auth.response;
+    }
 
-    const body = await request.json();
+    // 2. Read request
+    let body: any;
 
-    const enquiryId = String(body?.enquiryId ?? "").trim();
-    const subject = String(body?.subject ?? "").trim();
-    const message = String(body?.message ?? "").trim();
-
-    const requestedFrom = String(body?.from ?? "")
-      .trim()
-      .toLowerCase();
-
-    if (!enquiryId || !subject || !message || !requestedFrom) {
+    try {
+      body = await request.json();
+    } catch {
       return jsonError(
-        "Please complete all reply fields.",
+        "Invalid request data.",
         400
       );
     }
 
-    if (subject.length > 200 || message.length > 20000) {
-      return jsonError("Your reply is too long.", 400);
+    const enquiryId = String(
+      body?.enquiryId ?? ""
+    ).trim();
+
+    const subject = String(
+      body?.subject ?? ""
+    ).trim();
+
+    const message = String(
+      body?.message ?? ""
+    ).trim();
+
+    const requestedFrom = String(
+      body?.from ?? ""
+    )
+      .trim()
+      .toLowerCase();
+
+    // 3. Validate fields
+    if (
+      !enquiryId ||
+      !subject ||
+      !message ||
+      !requestedFrom
+    ) {
+      return jsonError(
+        "Please complete all email reply fields.",
+        400
+      );
     }
 
-    // Verify administrator sender.
-    const registeredEmails = await getRegisteredAdminEmails(
-      auth.adminClient
-    );
-
-    if (!registeredEmails.includes(requestedFrom)) {
+    if (
+      subject.length > 200 ||
+      message.length > 20000
+    ) {
       return jsonError(
-        "This sender is not an active registered administrator.",
+        "The email subject or message is too long.",
+        400
+      );
+    }
+
+    // 4. Verify sender is an active administrator
+    const registeredEmails =
+      await getRegisteredAdminEmails(
+        auth.adminClient
+      );
+
+    if (
+      !registeredEmails.includes(requestedFrom)
+    ) {
+      return jsonError(
+        "The selected sender is not an active registered administrator.",
         403
       );
     }
 
-    // Retrieve original enquiry.
+    // 5. Retrieve original enquiry
     const { data: enquiry, error: enquiryError } =
       await auth.adminClient
         .from("contact_enquiries")
@@ -168,15 +254,13 @@ export async function POST(request: NextRequest) {
         .maybeSingle();
 
     if (enquiryError) {
-      console.error("SUPABASE ENQUIRY LOOKUP FAILURE:", {
-        message: enquiryError.message,
-        code: enquiryError.code,
-        details: enquiryError.details,
-        hint: enquiryError.hint,
-      });
+      console.error(
+        "Enquiry lookup failed:",
+        enquiryError
+      );
 
       return jsonError(
-        `Database enquiry lookup failed: ${enquiryError.message}`,
+        "Unable to retrieve the selected enquiry.",
         500
       );
     }
@@ -188,93 +272,193 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // 6. Validate recipient
+    const recipient = String(
+      enquiry.email ?? ""
+    ).trim();
+
     if (
-      !enquiry.email ||
-      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(enquiry.email)
+      !recipient ||
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipient)
     ) {
       return jsonError(
-        "The recipient email is invalid.",
+        "The recipient email address is invalid.",
         400
       );
     }
 
-    // Resend configuration.
+    // 7. Check Resend configuration
     const apiKey = process.env.RESEND_API_KEY;
     const verifiedSender = process.env.EMAIL_FROM;
 
     if (!apiKey || !verifiedSender) {
       return jsonError(
-        "Configure RESEND_API_KEY and EMAIL_FROM in .env.local.",
+        "Email configuration is missing. Configure RESEND_API_KEY and EMAIL_FROM in your environment variables.",
         500
       );
     }
 
+    // 8. Initialize Resend
     const resend = new Resend(apiKey);
 
-    // Send email.
+    // 9. Prepare email
+    const safeName = escapeHtml(
+      enquiry.name || "there"
+    );
+
+    const safeMessage = escapeHtml(message);
+
+    const html = `
+      <!DOCTYPE html>
+      <html>
+        <body style="
+          margin:0;
+          padding:30px;
+          background:#f4f7f4;
+          font-family:Arial,sans-serif;
+          color:#17231a;
+        ">
+
+          <div style="
+            max-width:650px;
+            margin:auto;
+            padding:35px;
+            background:#ffffff;
+            border-radius:8px;
+          ">
+
+            <h2 style="
+              color:#16a34a;
+              margin-top:0;
+            ">
+              SKYLINE RACING
+            </h2>
+
+            <p>Hello ${safeName},</p>
+
+            <div style="
+              line-height:1.8;
+              white-space:pre-wrap;
+            ">${safeMessage}</div>
+
+            <br/>
+
+            <p>
+              Regards,<br/>
+              <strong>Skyline Racing Team</strong>
+            </p>
+
+            <hr style="
+              border:none;
+              border-top:1px solid #e5e7eb;
+              margin-top:30px;
+            "/>
+
+            <small style="color:#777;">
+              This email was sent by Skyline Racing.
+            </small>
+
+          </div>
+
+        </body>
+      </html>
+    `;
+
+    // 10. Send email
     const { data: sent, error: sendError } =
       await resend.emails.send({
         from: verifiedSender,
-        to: [enquiry.email],
+        to: [recipient],
         replyTo: requestedFrom,
         subject,
-
         text: `Hello ${enquiry.name || "there"},
 
 ${message}
 
 Regards,
 Skyline Racing Team`,
-
-        html: `
-          <div style="font-family:Arial,sans-serif;max-width:650px;margin:auto;color:#17231a;line-height:1.8;">
-            <h2 style="color:#16a34a;">Skyline Racing</h2>
-            <p>Hello ${escapeHtml(enquiry.name || "there")},</p>
-            <div style="white-space:pre-wrap;">${escapeHtml(message)}</div>
-            <br/>
-            <p>Regards,<br/><strong>Skyline Racing Team</strong></p>
-          </div>
-        `,
+        html,
       });
 
+    // 11. Handle Resend errors
     if (sendError) {
-      console.error("RESEND DELIVERY ERROR:", sendError);
+      console.error(
+        "RESEND EMAIL DELIVERY ERROR:",
+        sendError
+      );
+
+      const errorMessage =
+        sendError.message || "";
+
+      if (
+        errorMessage.toLowerCase().includes(
+          "only send testing emails"
+        ) ||
+        errorMessage.toLowerCase().includes(
+          "verify a domain"
+        )
+      ) {
+        return jsonError(
+          "Resend is currently in testing mode. Verify your domain at https://resend.com/domains and update EMAIL_FROM to use your verified domain. External email addresses cannot receive replies until this is completed.",
+          502
+        );
+      }
 
       return jsonError(
-        sendError.message || "Resend could not send the email.",
+        `Email delivery failed: ${errorMessage || "Unknown Resend error."}`,
         502
       );
     }
 
-    // Automatically mark enquiry as Completed after successful sending.
-    const { error: statusError } = await auth.adminClient
-      .from("contact_enquiries")
-      .update({ status: "Completed" })
-      .eq("id", enquiryId);
+    // 12. Confirm that Resend returned an email ID
+    if (!sent?.id) {
+      return jsonError(
+        "Resend did not return an email confirmation.",
+        502
+      );
+    }
+
+    // 13. Automatically mark enquiry as Completed
+    const { error: statusError } =
+      await auth.adminClient
+        .from("contact_enquiries")
+        .update({
+          status: "Completed",
+        })
+        .eq("id", enquiryId);
 
     if (statusError) {
       console.error(
-        "EMAIL SENT BUT STATUS UPDATE FAILED:",
+        "Email sent but status update failed:",
         statusError
       );
 
       return NextResponse.json({
         success: true,
-        emailId: sent?.id ?? null,
+        emailId: sent.id,
         statusUpdated: false,
-        message: `Email successfully sent to ${enquiry.email}, but the enquiry status could not be updated. Please update it manually.`,
+        message:
+          `Email successfully accepted by Resend for ${recipient}, but the enquiry status could not be updated. Please update it manually.`,
       });
     }
 
+    // 14. Success response
     return NextResponse.json({
       success: true,
+      emailId: sent.id,
+      recipient,
+      sender: verifiedSender,
+      replyTo: requestedFrom,
       statusUpdated: true,
-      emailId: sent?.id ?? null,
-      message: `Reply successfully sent to ${enquiry.email}. Enquiry automatically marked as Completed.`,
+      message:
+        `Reply successfully sent to ${recipient}. Enquiry automatically marked as Completed.`,
     });
 
   } catch (error) {
-    console.error("CONTACT REPLY API FAILURE:", error);
+    console.error(
+      "CONTACT REPLY API FAILURE:",
+      error
+    );
 
     return jsonError(
       error instanceof Error
@@ -285,16 +469,20 @@ Skyline Racing Team`,
   }
 }
 
+// Escape HTML to prevent HTML injection
 function escapeHtml(value: string) {
-  return value.replace(/[&<>"']/g, (character) => {
-    const entities: Record<string, string> = {
-      "&": "&amp;",
-      "<": "&lt;",
-      ">": "&gt;",
-      '"': "&quot;",
-      "'": "&#039;",
-    };
+  return value.replace(
+    /[&<>"']/g,
+    (character) => {
+      const entities: Record<string, string> = {
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#039;",
+      };
 
-    return entities[character];
-  });
+      return entities[character];
+    }
+  );
 }
