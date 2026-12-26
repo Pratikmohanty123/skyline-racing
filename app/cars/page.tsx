@@ -188,7 +188,6 @@ export default function CarsPage() {
   const [selectedCar, setSelectedCar] =
     useState<string | null>(null);
 
-  const [loading, setLoading] = useState(true);
   const [activeImageIndex, setActiveImageIndex] = useState(0);
 
   const activeCar = content.cars.find(
@@ -241,10 +240,6 @@ export default function CarsPage() {
           "Cars loading error:",
           error
         );
-      } finally {
-        if (mounted) {
-          setLoading(false);
-        }
       }
     }
 
@@ -280,115 +275,6 @@ export default function CarsPage() {
     };
   }, [supabase]);
 
-
-  if (loading) {
-    return (
-      <main className="cars-loading">
-        <div className="loading-background">
-          <span className="loading-watermark">
-            SR
-          </span>
-        </div>
-
-        <div className="loading-content">
-          <div className="loading-logo">
-            SR
-          </div>
-
-          <div className="loading-spinner" />
-
-          <p>LOADING SKYLINE VEHICLES</p>
-        </div>
-
-        <style jsx>{`
-          .cars-loading {
-            min-height: 100vh;
-            position: relative;
-            isolation: isolate;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            overflow: hidden;
-            background: #050807;
-            color: #20ff55;
-            font-family: Arial, sans-serif;
-          }
-
-          .loading-background {
-            position: absolute;
-            inset: 0;
-            z-index: -1;
-            background:
-              linear-gradient(
-                135deg,
-                transparent 5%,
-                rgba(0,255,65,.65) 35%,
-                rgba(0,150,35,.2) 62%,
-                transparent 82%
-              ),
-              linear-gradient(
-                135deg,
-                #050807,
-                #07100a 48%,
-                #050807
-              );
-          }
-
-          .loading-watermark {
-            position: absolute;
-            top: 50%;
-            left: 50%;
-            transform: translate(-50%, -50%);
-            color: rgba(32,255,85,.035);
-            font-size: 400px;
-            font-weight: 900;
-            font-style: italic;
-          }
-
-          .loading-content {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: 22px;
-          }
-
-          .loading-logo {
-            font-size: 65px;
-            font-weight: 900;
-            font-style: italic;
-            letter-spacing: -5px;
-          }
-
-          .loading-spinner {
-            width: 36px;
-            height: 36px;
-            border: 2px solid rgba(255,255,255,.12);
-            border-top-color: #20ff55;
-            border-radius: 50%;
-            animation: spin .8s linear infinite;
-          }
-
-          p {
-            font-size: 9px;
-            font-weight: 800;
-            letter-spacing: 3px;
-          }
-
-          @keyframes spin {
-            to {
-              transform: rotate(360deg);
-            }
-          }
-
-          @media (prefers-reduced-motion: reduce) {
-            .loading-spinner {
-              animation: none;
-            }
-          }
-        `}</style>
-      </main>
-    );
-  }
 
   return (
     <main className="cars-page">
@@ -976,8 +862,7 @@ export default function CarsPage() {
         .cars-container {
           position: relative;
           z-index: 1;
-
-          width: min(1180px, 90%);
+          width: min(1480px, 80%);
           margin: 0 auto;
 
           padding:
@@ -1115,9 +1000,10 @@ export default function CarsPage() {
         .car-gallery {
           display: flex;
           align-items: stretch;
-          gap: 20px;
+          gap: 24px;
 
           width: 100%;
+          min-width: 0;
 
           overflow-x: auto;
           overflow-y: hidden;
@@ -1126,8 +1012,10 @@ export default function CarsPage() {
 
           scroll-snap-type: x mandatory;
           scroll-behavior: smooth;
+          /* Keep horizontal gallery scrolling, but let vertical wheel/touch
+             gestures pass through to the document so the page keeps scrolling. */
           overscroll-behavior-x: contain;
-          overscroll-behavior-y: none;
+          overscroll-behavior-y: auto;
           touch-action: pan-x pan-y;
 
           -webkit-overflow-scrolling: touch;
@@ -1138,6 +1026,10 @@ export default function CarsPage() {
 
         .car-gallery::-webkit-scrollbar {
           height: 7px;
+        }
+
+        .car-gallery > * {
+          flex-shrink: 0;
         }
 
         .car-gallery::-webkit-scrollbar-track {
@@ -1151,8 +1043,8 @@ export default function CarsPage() {
         }
 
         .car-card {
-          flex: 0 0 350px;
-          width: 350px;
+          flex: 0 0 clamp(350px, 30vw, 438px);
+          width: clamp(350px, 30vw, 438px);
           min-width: 0;
 
           display: flex;
@@ -1202,7 +1094,7 @@ export default function CarsPage() {
           position: relative;
 
           width: 100%;
-          aspect-ratio: 16 / 10;
+          aspect-ratio: 16 / 9;
 
           background: #101714;
 
@@ -1969,6 +1861,76 @@ export default function CarsPage() {
           letter-spacing: 2px;
         }
 
+
+
+        /* Adapt vertical spacing to shorter laptop and desktop viewports. */
+        @media (min-width: 851px) and (max-height: 900px) {
+          .cars-page {
+            padding-top: 78px;
+          }
+
+          .cars-container {
+            padding-top: clamp(24px, 3.5vh, 42px);
+          }
+
+          .page-heading {
+            margin-bottom: clamp(26px, 4vh, 42px);
+          }
+
+          .collection-heading {
+            margin-bottom: clamp(16px, 2.5vh, 24px);
+          }
+
+          .car-image {
+            aspect-ratio: 16 / 9;
+          }
+
+          .cars-footer {
+            margin-top: clamp(24px, 3vh, 36px);
+          }
+        }
+
+        @media (min-width: 551px) and (max-width: 1100px) {
+          .cars-container {
+            width: 90%;
+          }
+
+          .car-card {
+            flex-basis: clamp(320px, 42vw, 420px);
+            width: clamp(320px, 42vw, 420px);
+          }
+        }
+
+        @media (max-width: 550px) {
+          .cars-page {
+            padding-top: 76px;
+          }
+
+          .cars-container {
+            padding-top: clamp(22px, 4vh, 38px);
+            padding-bottom: 28px;
+          }
+        }
+
+        @media (max-width: 380px) {
+          .collection-heading {
+            gap: 10px;
+          }
+
+          .collection-heading h2 {
+            font-size: 23px;
+          }
+
+          .vehicle-count strong {
+            font-size: 23px;
+          }
+
+          .car-card {
+            flex-basis: 86vw;
+            width: 86vw;
+          }
+        }
+
         @media (max-width: 850px) {
           .cars-container {
             width: 90%;
@@ -2021,7 +1983,7 @@ export default function CarsPage() {
           }
 
           .car-image {
-            aspect-ratio: 16 / 10;
+            aspect-ratio: 16 / 9;
           }
 
           .car-info {

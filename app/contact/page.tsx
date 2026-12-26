@@ -1399,6 +1399,139 @@ export default function ContactPage() {
           }
         }
 
+
+        /* Subtle depth interactions */
+        .contact-information,
+        .form-panel,
+        .join-card,
+        .final-cta,
+        .joining-card,
+        .information-highlight,
+        .decoration-circle {
+          transform-style: preserve-3d;
+          backface-visibility: hidden;
+        }
+
+        .form-panel,
+        .join-card,
+        .final-cta {
+          transition:
+            transform .35s cubic-bezier(.2,.75,.25,1),
+            box-shadow .35s ease,
+            border-color .35s ease;
+        }
+
+        .form-panel {
+          box-shadow:
+            0 22px 65px rgba(0,0,0,.28),
+            0 5px 18px rgba(0,0,0,.18);
+        }
+
+        .joining-card {
+          position: relative;
+          transition:
+            transform .35s cubic-bezier(.2,.75,.25,1),
+            background .3s ease,
+            box-shadow .35s ease;
+          will-change: transform;
+        }
+
+        .joining-card:hover {
+          transform: translateY(-8px) scale(1.015);
+          z-index: 2;
+          box-shadow: 0 18px 35px rgba(0,0,0,.3);
+        }
+
+        .join-card {
+          box-shadow: 0 16px 38px rgba(0,0,0,.22);
+          will-change: transform;
+        }
+
+        .information-highlight {
+          transition: transform .3s ease;
+        }
+
+        .highlight-icon {
+          transition:
+            transform .3s ease,
+            box-shadow .3s ease,
+            background .3s ease;
+        }
+
+        .submit-button,
+        .back-to-top {
+          transform: translateZ(0);
+          transition:
+            transform .25s ease,
+            box-shadow .25s ease,
+            background .3s ease,
+            color .3s ease;
+        }
+
+        @media (hover: hover) and (pointer: fine) {
+          .form-panel:hover {
+            transform: translateY(-5px);
+            border-color: rgba(32,255,85,.22);
+            box-shadow:
+              0 30px 75px rgba(0,0,0,.36),
+              0 0 28px rgba(32,255,85,.045);
+          }
+
+          .join-card:hover {
+            transform: perspective(1000px) translateY(-7px) rotateX(1deg);
+            border-color: rgba(32,255,85,.42);
+            box-shadow: 0 25px 55px rgba(0,0,0,.35);
+          }
+
+          .information-highlight:hover {
+            transform: translateX(5px);
+          }
+
+          .information-highlight:hover .highlight-icon {
+            transform: translateY(-3px) scale(1.06);
+            background: rgba(32,255,85,.14);
+            box-shadow: 0 9px 22px rgba(32,255,85,.12);
+          }
+
+          .final-cta:hover {
+            transform: translateY(-4px);
+            border-color: rgba(32,255,85,.38);
+            box-shadow: 0 22px 48px rgba(0,0,0,.28);
+          }
+
+          .submit-button:hover:not(:disabled),
+          .back-to-top:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 26px rgba(32,255,85,.16);
+          }
+
+          .decoration-circle {
+            transition: transform .4s ease, box-shadow .4s ease;
+          }
+
+          .decoration-circle:hover {
+            transform: perspective(700px) rotateY(-8deg) scale(1.045);
+            box-shadow:
+              0 15px 55px rgba(32,255,85,.12),
+              inset 0 0 55px rgba(32,255,85,.08);
+          }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+          .form-panel,
+          .join-card,
+          .final-cta,
+          .joining-card,
+          .information-highlight,
+          .highlight-icon,
+          .submit-button,
+          .back-to-top,
+          .decoration-circle {
+            transform: none !important;
+            will-change: auto !important;
+          }
+        }
+
         @media (prefers-reduced-motion: reduce) {
           *,
           *::before,

@@ -3,15 +3,6 @@ import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { Resend } from "resend";
 import { createClient } from "@/lib/supabase/server";
 
-export const runtime = "nodejs";
-
-function jsonError(error: string, status: number) {
-  return NextResponse.json(
-    { success: false, error },
-    { status }
-  );
-}
-
 // Supabase administrator client
 function createAdminClient() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -29,6 +20,14 @@ function createAdminClient() {
       persistSession: false,
     },
   });
+}
+
+// Standard error response
+function jsonError(error: string, status: number) {
+  return NextResponse.json(
+    { success: false, error },
+    { status }
+  );
 }
 
 // Verify logged-in administrator
@@ -94,7 +93,10 @@ async function getRegisteredAdminEmails(
     .in("role", ["super_admin", "admin"]);
 
   if (error) {
-    console.error("Administrator list error:", error);
+    console.error(
+      "Administrator list error:",
+      error
+    );
 
     throw new Error(
       "Unable to retrieve administrator accounts."
@@ -117,9 +119,11 @@ async function getRegisteredAdminEmails(
         return null;
       }
 
-      return result.user?.email
-        ?.trim()
-        .toLowerCase() ?? null;
+      return (
+        result.user?.email
+          ?.trim()
+          .toLowerCase() ?? null
+      );
     })
   );
 
@@ -405,12 +409,14 @@ Skyline Racing Team`,
       }
 
       return jsonError(
-        `Email delivery failed: ${errorMessage || "Unknown Resend error."}`,
+        `Email delivery failed: ${
+          errorMessage || "Unknown Resend error."
+        }`,
         502
       );
     }
 
-    // 12. Confirm that Resend returned an email ID
+    // 12. Confirm email delivery acceptance
     if (!sent?.id) {
       return jsonError(
         "Resend did not return an email confirmation.",

@@ -78,7 +78,6 @@ const defaultContent: GoalsContent = {
 export default function GoalsPage() {
   const [supabase] = useState(() => createClient());
   const [content, setContent] = useState<GoalsContent>(defaultContent);
-  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     let active = true;
@@ -109,9 +108,7 @@ export default function GoalsPage() {
       } catch (error) {
         console.error("Goals page loading error:", error);
       } finally {
-        if (active) {
-          setLoading(false);
-        }
+        // Keep the default content visible while Supabase content loads.
       }
     }
 
@@ -121,40 +118,6 @@ export default function GoalsPage() {
       active = false;
     };
   }, [supabase]);
-
-  if (loading) {
-    return (
-      <main className="goals-loading">
-        <div className="loading-mark">SR</div>
-        <p>LOADING OUR OBJECTIVES...</p>
-
-        <style jsx>{`
-          .goals-loading {
-            min-height: 100vh;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            background: #050807;
-            color: #20ff55;
-            gap: 15px;
-          }
-
-          .loading-mark {
-            font-size: 65px;
-            font-weight: 900;
-            font-style: italic;
-            letter-spacing: -5px;
-          }
-
-          p {
-            font-size: 10px;
-            letter-spacing: 3px;
-          }
-        `}</style>
-      </main>
-    );
-  }
 
   return (
     <main className="goals-page">
@@ -343,21 +306,18 @@ export default function GoalsPage() {
           pointer-events: none;
 
           background:
-            linear-gradient(
-              135deg,
-              transparent 5%,
-              rgba(0, 255, 65, 0.07) 17%,
-              rgba(0, 255, 65, 0.65) 35%,
-              rgba(0, 210, 48, 0.45) 48%,
-              rgba(0, 150, 35, 0.2) 62%,
-              transparent 82%
+            radial-gradient(
+              ellipse at 22% 18%,
+              rgba(0, 255, 65, 0.10) 0%,
+              rgba(0, 180, 45, 0.045) 28%,
+              transparent 58%
             ),
-            linear-gradient(
-              135deg,
-              #050807 0%,
-              #07100a 48%,
-              #050807 100%
-            );
+            radial-gradient(
+              ellipse at 82% 78%,
+              rgba(0, 190, 55, 0.055) 0%,
+              transparent 48%
+            ),
+            #050807;
         }
 
         .background-glow {
@@ -367,8 +327,8 @@ export default function GoalsPage() {
           top: 10%;
           left: 15%;
           border-radius: 50%;
-          background: rgba(0, 255, 65, 0.07);
-          filter: blur(120px);
+          background: rgba(0, 255, 65, 0.055);
+          filter: blur(135px);
         }
 
         .background-mark {
@@ -536,6 +496,15 @@ export default function GoalsPage() {
           box-shadow:
             0 0 35px rgba(32, 255, 85, 0.12),
             inset 0 0 35px rgba(32, 255, 85, 0.08);
+          transition: transform 0.4s ease, box-shadow 0.4s ease;
+        }
+
+        .mark-circle:hover {
+          transform: perspective(700px) translateY(-5px) rotateX(4deg) scale(1.035);
+          box-shadow:
+            0 18px 42px rgba(0, 0, 0, 0.32),
+            0 0 42px rgba(32, 255, 85, 0.17),
+            inset 0 0 38px rgba(32, 255, 85, 0.10);
         }
 
         .mark-inner-circle {
@@ -634,18 +603,24 @@ export default function GoalsPage() {
           background: rgba(5, 12, 8, 0.86);
           border: 1px solid rgba(150, 255, 170, 0.2);
           backdrop-filter: blur(10px);
+          transform: translateZ(0);
+          transform-origin: center;
           transition:
-            transform 0.3s ease,
+            transform 0.38s cubic-bezier(0.2, 0.75, 0.25, 1),
             border-color 0.3s ease,
-            box-shadow 0.3s ease,
+            box-shadow 0.38s ease,
             background 0.3s ease;
+          will-change: transform;
         }
 
         .goal-card:hover {
-          transform: translateY(-6px);
-          border-color: #20ff55;
-          background: rgba(5, 18, 9, 0.95);
-          box-shadow: 0 12px 35px rgba(0, 255, 65, 0.12);
+          transform: perspective(900px) translateY(-9px) scale(1.025);
+          border-color: rgba(32, 255, 85, 0.85);
+          background: rgba(5, 18, 9, 0.97);
+          box-shadow:
+            0 22px 48px rgba(0, 0, 0, 0.42),
+            0 10px 32px rgba(0, 255, 65, 0.14),
+            inset 0 1px 0 rgba(190, 255, 200, 0.07);
         }
 
         .goal-top,
@@ -914,7 +889,8 @@ export default function GoalsPage() {
         @media (prefers-reduced-motion: reduce) {
           .goal-card,
           .goal-arrow,
-          .explore-button {
+          .explore-button,
+          .mark-circle {
             transition: none;
           }
         }

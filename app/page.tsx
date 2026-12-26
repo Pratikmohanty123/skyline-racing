@@ -47,8 +47,6 @@ export default function HomePage() {
   const [content, setContent] =
     useState<HomeContent>(defaultContent);
 
-  const [loading, setLoading] = useState(true);
-
   useEffect(() => {
     let mounted = true;
 
@@ -78,10 +76,6 @@ export default function HomePage() {
         }
       } catch (error) {
         console.error("HOMEPAGE LOAD ERROR:", error);
-      } finally {
-        if (mounted) {
-          setLoading(false);
-        }
       }
     }
 
@@ -302,15 +296,6 @@ export default function HomePage() {
 
       </section>
 
-      {/* LOADING INDICATOR */}
-
-      {loading && (
-        <div className="loading-indicator">
-          <span className="loading-dot" />
-          LOADING SKYLINE RACING...
-        </div>
-      )}
-
       <style jsx>{`
 
         .homepage {
@@ -320,6 +305,26 @@ export default function HomePage() {
           overflow: hidden;
           background: #050807;
           color: #f5dcd2;
+          transform-origin: center center;
+          backface-visibility: hidden;
+          animation: homepageDepthIn 680ms cubic-bezier(.16, 1, .3, 1) both;
+        }
+
+        @keyframes homepageDepthIn {
+          from {
+            opacity: 0;
+            transform: perspective(1400px) translateZ(-100px) scale(.94);
+          }
+          to {
+            opacity: 1;
+            transform: perspective(1400px) translateZ(0) scale(1);
+          }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+          .homepage {
+            animation: none;
+          }
         }
 
         /* BACKGROUND */
@@ -681,48 +686,6 @@ export default function HomePage() {
           color: #b7c1b9;
           font-size: 10px;
           letter-spacing: 1.5px;
-        }
-
-        /* LOADING */
-
-        .loading-indicator {
-          position: fixed;
-          bottom: 15px;
-          right: 15px;
-          z-index: 100;
-
-          display: flex;
-          align-items: center;
-          gap: 9px;
-
-          padding: 10px 15px;
-
-          background: #0a100c;
-          border: 1px solid rgba(32,255,85,.3);
-
-          color: #20ff55;
-          font-size: 10px;
-          letter-spacing: 1px;
-        }
-
-        .loading-dot {
-          width: 7px;
-          height: 7px;
-          background: #20ff55;
-          border-radius: 50%;
-          animation: loadingPulse 1s infinite;
-        }
-
-        @keyframes loadingPulse {
-          0%, 100% {
-            opacity: 1;
-            box-shadow: 0 0 8px #20ff55;
-          }
-
-          50% {
-            opacity: .3;
-            box-shadow: none;
-          }
         }
 
         /* RESPONSIVE */

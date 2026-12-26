@@ -114,57 +114,9 @@ function safeContent(saved: any): SponsorContent {
   };
 }
 
-function SponsorsLoading() {
-  return (
-    <main className="sponsor-loading">
-      <div className="loading-content">
-        <span className="loading-symbol">SR</span>
-        <span>LOADING SKYLINE RACING</span>
-      </div>
-
-      <style>{`
-        .sponsor-loading {
-          min-height: 70svh;
-          display: grid;
-          place-items: center;
-          background:
-            linear-gradient(
-              135deg,
-              transparent 5%,
-              rgba(0, 255, 65, 0.08) 17%,
-              rgba(0, 255, 65, 0.72) 35%,
-              rgba(0, 210, 48, 0.55) 48%,
-              rgba(0, 150, 35, 0.25) 62%,
-              transparent 82%
-            ),
-            linear-gradient(135deg, #050807 0%, #07100a 48%, #050807 100%);
-          color: #20ff55;
-          font-family: Arial, Helvetica, sans-serif;
-        }
-
-        .loading-content {
-          display: flex;
-          flex-direction: column;
-          align-items: center;
-          gap: 16px;
-          font-size: 10px;
-          font-weight: 800;
-          letter-spacing: 3px;
-        }
-
-        .loading-symbol {
-          font-size: 36px;
-          font-weight: 950;
-          letter-spacing: -3px;
-        }
-      `}</style>
-    </main>
-  );
-}
-
 export default function SponsorsPage() {
   return (
-    <Suspense fallback={<SponsorsLoading />}>
+    <Suspense fallback={null}>
       <SponsorsContent />
     </Suspense>
   );
@@ -453,14 +405,10 @@ async function SponsorsContent() {
           font-family: Arial, Helvetica, sans-serif;
 
           background:
-            linear-gradient(
-              135deg,
-              transparent 5%,
-              rgba(0, 255, 65, 0.08) 17%,
-              rgba(0, 255, 65, 0.72) 35%,
-              rgba(0, 210, 48, 0.55) 48%,
-              rgba(0, 150, 35, 0.25) 62%,
-              transparent 82%
+            radial-gradient(
+              circle at 78% 18%,
+              rgba(0, 255, 65, 0.055),
+              transparent 34%
             ),
             linear-gradient(
               135deg,
@@ -640,8 +588,8 @@ async function SponsorsContent() {
         .contact-button:hover {
           background: transparent;
           color: #20ff55;
-          transform: translateY(-4px);
-          box-shadow: 0 10px 35px rgba(32, 255, 85, 0.12);
+          transform: perspective(700px) translateY(-4px) translateZ(8px) scale(1.025);
+          box-shadow: 0 14px 35px rgba(32, 255, 85, 0.16);
         }
 
         .button-arrow {
@@ -744,16 +692,21 @@ async function SponsorsContent() {
           padding: 16px 0;
 
           border-bottom: 1px solid rgba(130, 160, 135, 0.2);
-
+          transform: perspective(900px) translateZ(0);
+          transform-origin: center;
           transition:
-            padding 0.25s ease,
-            background 0.25s ease;
+            padding 0.3s ease,
+            background 0.3s ease,
+            transform 0.3s ease,
+            box-shadow 0.3s ease;
         }
 
         .benefit:hover {
           padding-left: 9px;
           padding-right: 9px;
-          background: rgba(32, 255, 85, 0.035);
+          background: rgba(32, 255, 85, 0.045);
+          transform: perspective(900px) translateZ(12px) scale(1.012);
+          box-shadow: 0 12px 28px rgba(0, 0, 0, 0.18);
         }
 
         .benefit-number {
@@ -823,14 +776,19 @@ async function SponsorsContent() {
 
           border: 1px solid rgba(130, 160, 135, 0.25);
           background: rgba(5, 12, 7, 0.4);
-
-          transition: 0.25s ease;
+          transform: perspective(700px) translateZ(0);
+          transition:
+            border-color 0.3s ease,
+            background 0.3s ease,
+            transform 0.3s ease,
+            box-shadow 0.3s ease;
         }
 
         .package-item:hover {
           border-color: #20ff55;
           background: rgba(32, 255, 85, 0.07);
-          transform: translateY(-2px);
+          transform: perspective(700px) translateZ(10px) translateY(-3px) scale(1.025);
+          box-shadow: 0 12px 24px rgba(0, 0, 0, 0.22);
         }
 
         .package-index {
@@ -940,6 +898,17 @@ async function SponsorsContent() {
 
           white-space: nowrap;
           border-right: 1px solid rgba(130, 160, 135, 0.2);
+          transform: translateZ(0);
+          transition:
+            transform 0.3s ease,
+            background 0.3s ease,
+            filter 0.3s ease;
+        }
+
+        .sponsor-item:hover {
+          transform: translateY(-4px) scale(1.045);
+          background: rgba(32, 255, 85, 0.035);
+          filter: drop-shadow(0 8px 12px rgba(0, 0, 0, 0.25));
         }
 
         .sponsor-star {

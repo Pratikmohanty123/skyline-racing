@@ -194,6 +194,12 @@ export default function SiteHeader() {
     );
   };
 
+  // The public website header must not appear inside the admin panel.
+  // Keep this after all hooks so React's hook order remains consistent.
+  if (isAdmin) {
+    return null;
+  }
+
   return (
     <Fragment>
       <header className={`site-header ${scrolled ? "scrolled" : ""}`}>
@@ -208,9 +214,6 @@ export default function SiteHeader() {
           <span className="brand-logo">
             <img src={LOGO_SRC} alt="Skyline Racing" width={299} height={116} />
             <img src={LINE_SRC} alt="" aria-hidden="true" className="line-glow" />
-            <i className="spark spark-1" aria-hidden="true" />
-            <i className="spark spark-2" aria-hidden="true" />
-            <i className="spark spark-3" aria-hidden="true" />
           </span>
         </button>
 
@@ -333,59 +336,25 @@ export default function SiteHeader() {
           height: auto;
         }
 
-        /* GLOWING "LINE" */
+        /* SUBTLE, PROFESSIONAL GREEN GLOW ON THE LINE LOGO */
 
         .site-header .brand-logo .line-glow {
           position: absolute;
           inset: 0;
-          animation: lineTwinkle 2.4s ease-in-out infinite;
-        }
-
-        @keyframes lineTwinkle {
-          0%, 100% {
-            filter: brightness(1) drop-shadow(0 0 1px rgba(32, 255, 85, 0.5));
-          }
-
-          45% {
-            filter: brightness(1.35) drop-shadow(0 0 3px #20ff55)
-              drop-shadow(0 0 7px #20ff55);
-          }
-
-          55% {
-            filter: brightness(1.1) drop-shadow(0 0 2px #20ff55);
-          }
-
-          65% {
-            filter: brightness(1.45) drop-shadow(0 0 4px #20ff55)
-              drop-shadow(0 0 9px #20ff55);
-          }
-        }
-
-        .site-header .spark {
-          position: absolute;
-          width: 9px;
-          height: 9px;
-          margin: -4.5px;
-          background: #20ff55;
-          clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
-          opacity: 0;
+          animation: lineGlowPulse 4.2s ease-in-out infinite;
           pointer-events: none;
-          animation: sparkTwinkle 2.4s ease-in-out infinite;
         }
 
-        .site-header .spark-1 { left: 60%; top: 47%; }
-        .site-header .spark-2 { left: 82%; top: 76%; animation-delay: 0.8s; }
-        .site-header .spark-3 { left: 97%; top: 47%; animation-delay: 1.6s; }
-
-        @keyframes sparkTwinkle {
-          0%, 40%, 100% {
-            opacity: 0;
-            transform: scale(0.2) rotate(0deg);
+        @keyframes lineGlowPulse {
+          0%, 100% {
+            filter: brightness(1)
+              drop-shadow(0 0 1px rgba(32, 255, 85, 0.35));
           }
 
-          20% {
-            opacity: 1;
-            transform: scale(1.2) rotate(45deg);
+          50% {
+            filter: brightness(1.12)
+              drop-shadow(0 0 3px rgba(32, 255, 85, 0.7))
+              drop-shadow(0 0 5px rgba(32, 255, 85, 0.35));
           }
         }
 
@@ -574,9 +543,9 @@ export default function SiteHeader() {
             transition-duration: 0.01ms !important;
           }
 
-          .site-header .line-glow,
-          .site-header .spark {
+          .site-header .line-glow {
             animation: none !important;
+            filter: drop-shadow(0 0 2px rgba(32, 255, 85, 0.4));
           }
         }
 

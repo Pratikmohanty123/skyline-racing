@@ -95,7 +95,6 @@ export default function TeamPage() {
       {}
 
       <div className="team-background">
-        <span className="background-mark">SR</span>
         <span className="background-label">
           SKYLINE RACING
         </span>
@@ -178,31 +177,33 @@ export default function TeamPage() {
 
                       {member.image ? (
 
-                        <img
-                          src={member.image}
-                          alt={member.name}
-                          draggable={false}
-                          style={{
-                            transform: `
-                              translate(
-                                ${
-                                  (50 - member.imageX) *
-                                  (member.imageZoom - 1)
-                                }%,
-                                ${
-                                  (50 - member.imageY) *
-                                  (member.imageZoom - 1)
-                                }%
-                              )
-                              scale(${member.imageZoom})
-                            `,
-                          }}
-                        />
+                        <div className="member-image-depth">
+                          <img
+                            src={member.image}
+                            alt={member.name}
+                            draggable={false}
+                            style={{
+                              transform: `
+                                translate(
+                                  ${
+                                    (50 - member.imageX) *
+                                    (member.imageZoom - 1)
+                                  }%,
+                                  ${
+                                    (50 - member.imageY) *
+                                    (member.imageZoom - 1)
+                                  }%
+                                )
+                                scale(${member.imageZoom})
+                              `,
+                            }}
+                          />
+                        </div>
 
                       ) : (
 
                         <div className="photo-placeholder">
-                          <span>SR</span>
+                          <span>IMAGE COMING SOON</span>
                         </div>
 
                       )}
@@ -282,9 +283,7 @@ export default function TeamPage() {
 
           <section className="empty-team">
 
-            <span className="empty-logo">SR</span>
-
-            <div className="empty-line" />
+              <div className="empty-line" />
 
             <h2>TEAM MEMBERS COMING SOON</h2>
 
@@ -365,21 +364,13 @@ export default function TeamPage() {
           pointer-events: none;
 
           background:
-            linear-gradient(
-              90deg,
-              transparent 5%,
-              rgba(0, 255, 65, 0.08) 17%,
-              rgba(0, 255, 65, 0.72) 35%,
-              rgba(0, 210, 48, 0.55) 48%,
-              rgba(0, 150, 35, 0.25) 62%,
-              transparent 82%
+            radial-gradient(
+              ellipse at 50% 34%,
+              rgba(0, 115, 38, 0.16) 0%,
+              rgba(0, 70, 25, 0.08) 34%,
+              transparent 68%
             ),
-            linear-gradient(
-              135deg,
-              #050807 0%,
-              #07100a 48%,
-              #050807 100%
-            );
+            #050807;
         }
 
         .background-mark {
@@ -588,23 +579,27 @@ export default function TeamPage() {
           border: 1px solid rgba(150,255,170,.15);
           background: rgba(5,12,8,.92);
 
+          transform: translateZ(0);
+          transform-style: preserve-3d;
           box-shadow:
-            0 15px 35px rgba(0,0,0,.18);
+            0 15px 35px rgba(0,0,0,.22),
+            0 3px 10px rgba(0,0,0,.16);
 
           transition:
-            transform .35s ease,
+            transform .45s cubic-bezier(.2,.75,.25,1),
             border-color .35s ease,
-            box-shadow .35s ease;
+            box-shadow .45s ease;
         }
 
         .member-card:hover {
           z-index: 2;
-          transform: translateY(-9px) scale(1.015);
+          transform: perspective(1000px) translateY(-10px) scale(1.025) translateZ(12px);
           border-color: rgba(32,255,85,.65);
 
           box-shadow:
-            0 25px 55px rgba(0,0,0,.35),
-            0 0 25px rgba(32,255,85,.08);
+            0 32px 65px rgba(0,0,0,.48),
+            0 10px 24px rgba(0,0,0,.24),
+            0 0 22px rgba(32,255,85,.07);
         }
 
         .member-photo {
@@ -626,6 +621,19 @@ export default function TeamPage() {
               #087b25,
               #0d9d32
             );
+        }
+
+        .member-image-depth {
+          position: absolute;
+          inset: 0;
+          overflow: hidden;
+          transform: translateZ(0);
+          transition: transform .7s cubic-bezier(.2,.75,.25,1);
+          will-change: transform;
+        }
+
+        .member-card:hover .member-image-depth {
+          transform: scale(1.075) translateZ(18px);
         }
 
         .member-photo img {
@@ -662,10 +670,12 @@ export default function TeamPage() {
         }
 
         .photo-placeholder span {
-          color: rgba(32,255,85,.16);
-          font-size: 90px;
-          font-weight: 950;
-          letter-spacing: -8px;
+          padding: 12px;
+          color: rgba(190, 255, 205, .58);
+          font-size: 9px;
+          font-weight: 900;
+          letter-spacing: 2.4px;
+          text-align: center;
         }
 
         .photo-overlay {
@@ -1123,6 +1133,7 @@ export default function TeamPage() {
         @media (prefers-reduced-motion: reduce) {
 
           .member-card,
+          .member-image-depth,
           .member-arrow,
           .scroll-arrow {
             transition: none !important;

@@ -166,8 +166,53 @@ export default function AdminEditor({ email }: { email: string }) {
     void loadEnquiries();
   }, [loadEnquiries]);
 
-  // Live inbox updates: new submissions and status changes appear without refresh.
+  // Live inbox updates with a polling fallback.
+  // If Supabase Realtime is not enabled for this table, the inbox still refreshes automatically.
   useEffect(() => {
+    let disposed = false;
+    let fallbackTimer: ReturnType<typeof setInterval> | undefined;
+    let fallbackStarted = false;
+
+    const syncEnquiries = async () => {
+      if (disposed || document.visibilityState === "hidden") return;
+
+      const { data, error } = await supabase
+        .from("contact_enquiries")
+        .select("*")
+        .order("created_at", { ascending: false });
+
+      if (disposed) return;
+
+      if (error) {
+        console.error("Contact inbox background sync failed:", error.message);
+        return;
+      }
+
+      setEnquiries((current) => {
+        const latest = (data ?? []) as Enquiry[];
+        // Keep the server as the source of truth while avoiding unnecessary state updates.
+        if (JSON.stringify(current) === JSON.stringify(latest)) return current;
+        return latest;
+      });
+
+      setSelected((current) => {
+        if (!current) return current;
+        return ((data ?? []) as Enquiry[]).find((item) => item.id === current.id) ?? null;
+      });
+    };
+
+    const startFallbackPolling = () => {
+      if (disposed || fallbackStarted) return;
+      fallbackStarted = true;
+      console.warn(
+        "Supabase Realtime is unavailable. Contact inbox is using automatic refresh instead."
+      );
+      void syncEnquiries();
+      fallbackTimer = setInterval(() => {
+        void syncEnquiries();
+      }, 15000);
+    };
+
     const channel = supabase
       .channel("skyline-contact-enquiries-live")
       .on(
@@ -183,7 +228,9 @@ export default function AdminEditor({ email }: { email: string }) {
             setEnquiries((current) => {
               if (current.some((item) => item.id === incoming.id)) return current;
               return [incoming, ...current].sort(
-                (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+                (a, b) =>
+                  new Date(b.created_at).getTime() -
+                  new Date(a.created_at).getTime()
               );
             });
             return;
@@ -192,7 +239,9 @@ export default function AdminEditor({ email }: { email: string }) {
           if (payload.eventType === "UPDATE") {
             const updated = payload.new as Enquiry;
             setEnquiries((current) =>
-              current.map((item) => item.id === updated.id ? { ...item, ...updated } : item)
+              current.map((item) =>
+                item.id === updated.id ? { ...item, ...updated } : item
+              )
             );
             setSelected((current) =>
               current?.id === updated.id ? { ...current, ...updated } : current
@@ -203,19 +252,56 @@ export default function AdminEditor({ email }: { email: string }) {
           if (payload.eventType === "DELETE") {
             const removed = payload.old as Partial<Enquiry>;
             if (removed.id) {
-              setEnquiries((current) => current.filter((item) => item.id !== removed.id));
-              setSelected((current) => current?.id === removed.id ? null : current);
+              setEnquiries((current) =>
+                current.filter((item) => item.id !== removed.id)
+              );
+              setSelected((current) =>
+                current?.id === removed.id ? null : current
+              );
+            } else {
+              // DELETE payloads may omit the primary key unless REPLICA IDENTITY FULL is set.
+              void syncEnquiries();
             }
           }
         }
       )
-      .subscribe((status) => {
-        if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
-          console.warn("Live contact inbox connection:", status);
+      .subscribe((status, error) => {
+        if (status === "SUBSCRIBED") {
+          if (fallbackTimer) {
+            clearInterval(fallbackTimer);
+            fallbackTimer = undefined;
+          }
+          fallbackStarted = false;
+          console.info("Skyline Racing live contact inbox connected.");
+          return;
+        }
+
+        if (
+          status === "CHANNEL_ERROR" ||
+          status === "TIMED_OUT" ||
+          status === "CLOSED"
+        ) {
+          console.warn("Live contact inbox connection:", status, error ?? "");
+          startFallbackPolling();
         }
       });
 
+    // Start a fallback if the initial Realtime handshake never completes.
+    const connectionTimeout = setTimeout(startFallbackPolling, 8000);
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "visible") {
+        void syncEnquiries();
+      }
+    };
+
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+
     return () => {
+      disposed = true;
+      clearTimeout(connectionTimeout);
+      if (fallbackTimer) clearInterval(fallbackTimer);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
       void supabase.removeChannel(channel);
     };
   }, [supabase]);
